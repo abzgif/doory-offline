@@ -62,58 +62,7 @@ jobs:
           projectPath: frontend
           tagName: ${{ github.ref_name }}
           releaseName: 'Doory Offline ${{ github.ref_name }}'
-          releaseBody: 'Cross-platform offline installers for macOS, Windows, Linux, and Android.'
-          releaseDraft: true
+          releaseBody: 'Cross-platform offline desktop installers for macOS (Apple Silicon & Intel), Windows, and Linux.'
+          releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}
-
-  publish-android:
-    name: Android APK
-    needs: publish-desktop
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android NDK
-        run: |
-          sdkmanager --install "ndk;27.2.12479018" "platforms;android-35" "build-tools;35.0.0"
-          echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
-
-      - name: Install Rust stable with Android targets
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
-
-      - name: Install frontend dependencies
-        working-directory: frontend
-        run: npm ci
-
-      - name: Initialize and build Android APK
-        working-directory: frontend
-        run: |
-          npx tauri android init --ci
-          npx tauri android build --apk
-
-      - name: Upload Android APK to release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          APK=$(find frontend/src-tauri/gen/android/app/build/outputs/apk -name "*.apk" | head -n 1)
-          if [ -n "$APK" ]; then
-            cp "$APK" "Doory-Offline-${{ github.ref_name }}-android.apk"
-            gh release upload "${{ github.ref_name }}" "Doory-Offline-${{ github.ref_name }}-android.apk" --clobber
-          fi
