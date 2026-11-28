@@ -1,0 +1,16 @@
+{
+  "name": "doory-offline-root",
+  "private": true,
+  "scripts": {
+    "dev": "npm --prefix frontend run dev",
+    "build": "npm --prefix frontend run build",
+    "offline:assets": "npm --prefix frontend run offline:assets",
+    "tauri": "npm --prefix frontend run tauri --",
+    "tauri:dev": "npm --prefix frontend run tauri:dev",
+    "tauri:build": "npm --prefix frontend run tauri:build",
+    "tauri:android:init": "npm --prefix frontend run tauri:android:init",
+    "tauri:android:build": "npm --prefix frontend run tauri:android:build",
+    "tauri:ios:init": "npm --prefix frontend run tauri:ios:init",
+    "tauri:ios:build": "npm --prefix frontend run tauri:ios:build"
+  }
+}
