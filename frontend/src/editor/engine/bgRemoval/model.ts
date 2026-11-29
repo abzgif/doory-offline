@@ -57,7 +57,12 @@ function sameOriginUrl(raw: unknown, origin: string): string | null {
   if (typeof raw !== 'string' || raw.length === 0 || raw.length > 2048) return null
   try {
     const url = new URL(raw, origin)
-    if ((url.protocol !== 'https:' && url.protocol !== 'http:') || url.origin !== new URL(origin).origin) return null
+    if (
+      (url.protocol !== 'https:' && url.protocol !== 'http:' && url.protocol !== 'tauri:') ||
+      url.origin !== new URL(origin).origin
+    ) {
+      return null
+    }
     if (url.username || url.password) return null
     return url.href
   } catch {

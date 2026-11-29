@@ -1,4 +1,4 @@
-export const APP_VERSION = '0.1.0'
+export const APP_VERSION = '0.1.1'
 export const OFFLINE_REPO_SLUG = 'abzgif/doory-offline'
 export const OFFLINE_REPO_URL = `https://github.com/${OFFLINE_REPO_SLUG}`
 export const OFFLINE_RELEASES_URL = `${OFFLINE_REPO_URL}/releases`

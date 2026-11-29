@@ -10,15 +10,24 @@ import { createRoot } from 'react-dom/client'
 import './styles/tokens.css'
 import './styles/global.css'
 import { initContrast } from './lib/contrast'
+import { initTheme } from './lib/theme'
 import { isOfflineApp } from './lib/api/offline'
 import App from './App'
 import { loadLocale } from './i18n/catalog'
 import { getLocale, setLocale } from './i18n/locale'
 
-// Before the first render, so high contrast is on from the first paint (the CSP allows no inline script for this).
+// Before the first render, so theme and high contrast are on from the first paint.
+initTheme()
 initContrast()
 if (isOfflineApp()) {
   setLocale('en')
+  // Suppress default browser right-click menu on app chrome so desktop feels native (keep inputs & canvas intact).
+  window.addEventListener('contextmenu', (e) => {
+    const target = e.target as HTMLElement | null
+    if (!target) return
+    if (target.closest('input, textarea, [contenteditable="true"], canvas')) return
+    e.preventDefault()
+  })
 } else {
   await loadLocale(getLocale()).catch(() => setLocale('en'))
 }

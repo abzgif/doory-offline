@@ -74,9 +74,9 @@
   --selection-color: #6a52d9; /* canvas selection handles & guides */
   --guide-color: #ec5f98;
 
-  /* Typography */
-  --font-sans: 'Nunito Variable', 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-display: 'Fraunces Variable', 'Fraunces', Georgia, 'Times New Roman', serif;
+  /* Typography — native OS system fonts first for a clean desktop/mobile app feel */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Nunito Variable', 'Helvetica Neue', Arial, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, 'Fraunces Variable', Georgia, serif;
   --font-hand: 'Caveat Variable', 'Caveat', 'Segoe Print', 'Bradley Hand', cursive;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --text-xs: 0.75rem;
@@ -110,11 +110,11 @@
   --radius-lg: 14px;
   --radius-xl: 20px;
   --radius-full: 999px;
-  --shadow-sm: 0 1px 2px rgb(60 40 110 / 0.07), 0 1px 1px rgb(43 28 23 / 0.04);
-  --shadow-md: 0 4px 12px rgb(60 40 110 / 0.1), 0 2px 4px rgb(43 28 23 / 0.04);
-  --shadow-lg: 0 18px 40px rgb(60 40 110 / 0.16), 0 4px 10px rgb(43 28 23 / 0.06);
-  --shadow-artboard: 0 2px 6px rgb(60 40 110 / 0.12), 0 12px 32px rgb(60 40 110 / 0.12);
-  --shadow-card: 0 0 0 1px rgb(43 28 23 / 0.06), 0 2px 0 rgb(43 28 23 / 0.05), 0 28px 50px -18px rgb(90 60 150 / 0.38);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.06), 0 1px 1px rgb(0 0 0 / 0.04);
+  --shadow-md: 0 4px 12px rgb(0 0 0 / 0.08), 0 2px 4px rgb(0 0 0 / 0.04);
+  --shadow-lg: 0 18px 40px rgb(0 0 0 / 0.14), 0 4px 10px rgb(0 0 0 / 0.06);
+  --shadow-artboard: 0 2px 6px rgb(0 0 0 / 0.1), 0 12px 32px rgb(0 0 0 / 0.1);
+  --shadow-card: 0 0 0 1px rgb(0 0 0 / 0.06), 0 2px 0 rgb(0 0 0 / 0.04), 0 20px 40px -16px rgb(0 0 0 / 0.18);
 
   /* Motion */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -133,7 +133,59 @@
   --z-modal: 300;
   --z-toast: 400;
 
-  color-scheme: light;
+  color-scheme: light dark;
+}
+
+/* Dark mode — neutral zinc/charcoal/black palette (no blue tint). Driven by data-theme="dark" (set from OS or user switch). */
+:root[data-theme='dark'] {
+  --ink: #f4f4f5;
+  --paper: #09090b;
+
+  --color-brand: #f4f4f5;
+  --color-brand-hover: #e4e4e7;
+  --color-brand-active: #d4d4d8;
+  --color-brand-soft: #27272a;
+  --color-brand-soft-hover: #3f3f46;
+  --color-on-brand: #09090b;
+  --accent-lilac: #a996f5;
+
+  --color-cta: #f4f4f5;
+  --color-cta-hover: #e4e4e7;
+  --color-on-cta: #09090b;
+  --color-cta-shadow: #3f3f46;
+
+  --color-bg: #09090b;
+  --color-bg-subtle: #141417;
+  --color-bg-muted: #1f1f23;
+  --color-surface: #18181b;
+  --color-surface-raised: #202024;
+  --color-canvas-workspace: #111113;
+  --color-border: #27272a;
+  --color-border-strong: #3f3f46;
+  --color-checker: #3f3f46;
+  --color-text: #f4f4f5;
+  --color-text-muted: #a1a1aa;
+  --color-text-subtle: #8b8b94;
+  --color-overlay: rgb(0 0 0 / 0.72);
+
+  --color-success: #4ade80;
+  --color-success-soft: #052e16;
+  --color-warning: #fbbf24;
+  --color-warning-soft: #451a03;
+  --color-danger: #f87171;
+  --color-danger-soft: #450a0a;
+  --color-info: #d4d4d8;
+  --color-info-soft: #27272a;
+
+  --focus-ring: 0 0 0 3px rgb(244 244 245 / 0.25);
+  --selection-color: #a996f5;
+  --guide-color: #f472b6;
+
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35), 0 1px 1px rgb(0 0 0 / 0.25);
+  --shadow-md: 0 6px 16px rgb(0 0 0 / 0.45), 0 2px 4px rgb(0 0 0 / 0.3);
+  --shadow-lg: 0 20px 44px rgb(0 0 0 / 0.6), 0 4px 12px rgb(0 0 0 / 0.4);
+  --shadow-artboard: 0 2px 8px rgb(0 0 0 / 0.5), 0 14px 36px rgb(0 0 0 / 0.55);
+  --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.08), 0 16px 36px -12px rgb(0 0 0 / 0.7);
 }
 
 /*

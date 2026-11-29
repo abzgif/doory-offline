@@ -471,3 +471,136 @@
     opacity: 1;
   }
 }
+
+:global(html[data-theme='dark']) .shell {
+  background: #09090b;
+  color: #f4f4f5;
+}
+
+:global(html[data-theme='dark']) .topbar,
+:global(html[data-theme='dark']) .statusBar {
+  background: #141417;
+  border-color: #27272a;
+}
+
+:global(html[data-theme='dark']) .badge,
+:global(html[data-theme='dark']) .count {
+  background: #27272a;
+  color: #a1a1aa;
+  border-color: #3f3f46;
+}
+
+:global(html[data-theme='dark']) .searchIcon {
+  color: #a1a1aa;
+}
+
+:global(html[data-theme='dark']) .searchInput {
+  background: #18181b;
+  border-color: #27272a;
+  color: #f4f4f5;
+}
+
+:global(html[data-theme='dark']) .searchInput:focus {
+  background: #202024;
+  border-color: #a1a1aa;
+}
+
+:global(html[data-theme='dark']) .langSelect {
+  background: #18181b;
+  border-color: #27272a;
+  color: #e4e4e7;
+}
+
+:global(html[data-theme='dark']) .sectionTitle,
+:global(html[data-theme='dark']) .presetLabel,
+:global(html[data-theme='dark']) .cardTitle,
+:global(html[data-theme='dark']) .emptyTitle {
+  color: #f4f4f5;
+}
+
+:global(html[data-theme='dark']) .presetDims,
+:global(html[data-theme='dark']) .cardTime,
+:global(html[data-theme='dark']) .emptyHint,
+:global(html[data-theme='dark']) .statusBar,
+:global(html[data-theme='dark']) .updateSummary {
+  color: #a1a1aa;
+}
+
+:global(html[data-theme='dark']) .presetCard,
+:global(html[data-theme='dark']) .card,
+:global(html[data-theme='dark']) .empty {
+  background: #18181b;
+  border-color: #27272a;
+  color: #f4f4f5;
+}
+
+:global(html[data-theme='dark']) .presetCard:hover,
+:global(html[data-theme='dark']) .card:hover {
+  border-color: #52525b;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.45);
+}
+
+:global(html[data-theme='dark']) .customCard {
+  background: #141417;
+  border-color: #3f3f46;
+}
+
+:global(html[data-theme='dark']) .presetIcon,
+:global(html[data-theme='dark']) .thumbFrame {
+  background: #27272a;
+  color: #f4f4f5;
+}
+
+:global(html[data-theme='dark']) .customCard .presetIcon {
+  background: #202024;
+}
+
+:global(html[data-theme='dark']) .deleteBtn {
+  background: rgb(24 24 27 / 0.92);
+  border-color: #3f3f46;
+  color: #a1a1aa;
+}
+
+:global(html[data-theme='dark']) .deleteBtn:hover {
+  color: #f87171;
+  border-color: #7f1d1d;
+}
+
+:global(html[data-theme='dark']) .emptyIcon {
+  color: #71717a;
+}
+
+:global(html[data-theme='dark']) .statusBar a {
+  color: #e4e4e7;
+}
+
+:global(html[data-theme='dark']) .updateOk {
+  color: #4ade80;
+}
+
+:global(html[data-theme='dark']) .updateNotes {
+  background: #141417;
+  border-color: #27272a;
+  color: #e4e4e7;
+}
+
+:global(html[data-theme='dark']) .downloadLink {
+  background: #f4f4f5;
+  color: #09090b;
+}
+
+:global(html[data-theme='dark']) .downloadLink:hover {
+  background: #e4e4e7;
+}
+
+:global(html[data-theme='dark']) .secondaryLink {
+  background: #27272a;
+  color: #f4f4f5;
+  border-color: #3f3f46;
+}
+
+:global(html[data-theme='dark']) .dropOverlay {
+  background: rgb(9 9 11 / 0.9);
+  border-color: #f4f4f5;
+  color: #f4f4f5;
+}

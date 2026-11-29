@@ -1,6 +1,7 @@
-import { ChevronDown, Copy, Download, History, Menu as MenuIcon, Presentation, Share2, SlidersHorizontal, Users } from 'lucide-react'
+import { ChevronDown, Copy, Download, History, Menu as MenuIcon, Moon, Presentation, Share2, SlidersHorizontal, Sun, Users } from 'lucide-react'
 import { isOfflineApp } from '@/lib/api/offline'
 import { useContrast } from '@/lib/contrast'
+import { useTheme } from '@/lib/theme'
 import { useSizePresets } from '@/lib/sizePresets'
 import { getPageSize } from './engine/pageSizes'
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -256,6 +257,7 @@ export function TopBar({ start, end, onTitle, onPresent }: TopBarProps) {
   const notesOpen = useNotesOpen()
   const timelineOpen = useTimelineView().open
   const highContrast = useContrast().effective === 'more'
+  const { effective: theme, toggleTheme } = useTheme()
   const guideCount = useEditorState((s) => s.doc.pages.find((p) => p.id === s.activePageId)?.guides?.length ?? 0)
   // Re-read when the server's size presets arrive: they say which sizes have a safe zone.
   useSizePresets()
@@ -323,6 +325,7 @@ export function TopBar({ start, end, onTitle, onPresent }: TopBarProps) {
     { ...cmd('view.notes'), checked: notesOpen },
     { ...cmd('view.timeline'), checked: timelineOpen },
     cmd('view.playPage'),
+    { id: 'theme-toggle', label: theme === 'dark' ? 'Light mode' : 'Dark mode', icon: theme === 'dark' ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />, onSelect: toggleTheme },
     { ...cmd('view.highContrast'), checked: highContrast },
     { id: 'v2', separator: true },
     cmd('file.shortcuts'),
@@ -384,6 +387,16 @@ export function TopBar({ start, end, onTitle, onPresent }: TopBarProps) {
         <div className={styles.presence}>
           <PresenceStack />
         </div>
+        <Tooltip label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}>
+          <button
+            type="button"
+            className={`${ed.btn} ${ed.iconOnly} ${ed.ghost}`}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            onClick={toggleTheme}
+          >
+            {theme === 'dark' ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
+          </button>
+        </Tooltip>
         {!narrow ? endTools.map((p) => <EndTool key={p.id} panel={p} open={openId === p.id} onToggle={() => toggle(p.id)} />) : null}
         {end ? <div className={styles.end}>{end}</div> : null}
         <ShareMenu onPresent={onPresent} />

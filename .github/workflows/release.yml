@@ -5,6 +5,11 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v0.1.1)'
+        required: true
+        default: 'v0.1.1'
 
 permissions:
   contents: write
@@ -60,9 +65,135 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           projectPath: frontend
-          tagName: ${{ github.ref_name }}
-          releaseName: 'Doory Offline ${{ github.ref_name }}'
-          releaseBody: 'Cross-platform offline desktop installers for macOS (Apple Silicon & Intel), Windows, and Linux.'
+          tagName: ${{ inputs.tag || github.ref_name }}
+          releaseName: 'Doory Offline ${{ inputs.tag || github.ref_name }}'
+          releaseBody: 'Cross-platform offline installers for macOS (Apple Silicon & Intel), Windows, Linux, Android (arm64 APK), and iOS (unsigned IPA for sideloading).'
           releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}
+
+  publish-android:
+    name: Android (arm64 APK)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK
+        run: |
+          sdkmanager "ndk;27.2.12479018" "platforms;android-35" "build-tools;35.0.0"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: Install Rust Android target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: frontend/src-tauri -> target
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Initialize Android project & apply Doory Offline overrides
+        working-directory: frontend
+        run: |
+          npm run tauri -- android init --ci
+          cp -R src-tauri/icons/android/* src-tauri/gen/android/app/src/main/res/
+          cp -R src-tauri/android-overrides/app/* src-tauri/gen/android/app/
+          sed -i 's/compileSdk = 37/compileSdk = 35/g; s/targetSdk = 37/targetSdk = 35/g' src-tauri/gen/android/app/build.gradle.kts
+
+      - name: Build release APK (arm64)
+        working-directory: frontend
+        run: npm run tauri -- android build --apk --target aarch64
+
+      - name: Package APK asset
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          APK=$(find frontend/src-tauri/gen/android/app/build/outputs/apk -name "*.apk" | head -n 1)
+          cp "$APK" "Doory-Offline-${TAG}-android-arm64.apk"
+
+      - name: Upload Android APK to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: 'Doory Offline ${{ inputs.tag || github.ref_name }}'
+          files: Doory-Offline-*-android-arm64.apk
+
+  publish-ios:
+    name: iOS (Unsigned IPA)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Rust iOS target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: frontend/src-tauri -> target
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Initialize iOS project
+        working-directory: frontend
+        run: npm run tauri -- ios init --ci
+
+      - name: Build unsigned iOS app & package IPA
+        working-directory: frontend
+        run: |
+          npm run build
+          cd src-tauri
+          cargo build --release --target aarch64-apple-ios
+          PROJ=$(find gen/apple -maxdepth 1 -name "*.xcodeproj" | head -n 1)
+          SCHEME=$(xcodebuild -list -project "$PROJ" | awk '/Schemes:/{getline; gsub(/^[ \t]+|[ \t]+$/, ""); print; exit}')
+          echo "Building project=$PROJ scheme=$SCHEME"
+          xcodebuild \
+            -project "$PROJ" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath gen/apple/build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build
+          APP_PATH=$(find gen/apple/build -name "*.app" -type d | head -n 1)
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          TAG="${{ inputs.tag || github.ref_name }}"
+          zip -r "../../Doory-Offline-${TAG}-ios-unsigned.ipa" Payload
+
+      - name: Upload iOS IPA to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: 'Doory Offline ${{ inputs.tag || github.ref_name }}'
+          files: Doory-Offline-*-ios-unsigned.ipa

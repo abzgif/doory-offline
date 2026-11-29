@@ -5,10 +5,12 @@ import {
   Download,
   ExternalLink,
   FolderOpen,
+  Moon,
   Plus,
   RefreshCw,
   Search,
   SlidersHorizontal,
+  Sun,
   Trash2,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -29,6 +31,7 @@ import {
   OFFLINE_REPO_URL,
   type UpdateCheckResult,
 } from '@/lib/updater'
+import { useTheme } from '@/lib/theme'
 import { useBlobUrl } from '@/lib/useBlobUrl'
 import { usePageMeta } from '@/lib/usePageMeta'
 import { Button, ConfirmDialog, Dialog, Logo, Thumbnail, useToast } from '@/ui'
@@ -78,6 +81,8 @@ export default function OfflineHome() {
   const { toast } = useToast()
   const catalogue = useSizePresets()
   const desktop = isDesktopApp()
+  const isAndroid = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent)
+  const { effective: theme, toggleTheme } = useTheme()
 
   const [designs, setDesigns] = useState<LocalDesignSummary[]>([])
   const [loaded, setLoaded] = useState(false)
@@ -187,6 +192,16 @@ export default function OfflineHome() {
         </div>
 
         <div className={styles.actions}>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+            leftIcon={theme === 'dark' ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
+            onClick={toggleTheme}
+          >
+            {theme === 'dark' ? 'Light' : 'Dark'}
+          </Button>
           {desktop ? (
             <Button
               variant="ghost"
@@ -223,7 +238,7 @@ export default function OfflineHome() {
       <input
         ref={fileInputRef}
         type="file"
-        accept=".doory,application/vnd.doory.project+zip,application/zip"
+        accept={isAndroid ? undefined : '.doory,application/vnd.doory.project+zip,application/zip'}
         hidden
         onChange={(e) => {
           const input = e.currentTarget

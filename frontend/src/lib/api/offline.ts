@@ -23,7 +23,7 @@ export const OFFLINE_CONFIG: AppConfig = {
     google_login: false,
     oidc_login: false,
     email_verification: false,
-    background_removal: false,
+    background_removal: true,
     realtime: false,
     mcp: false,
     ai_providers: false,
@@ -34,7 +34,23 @@ export const OFFLINE_CONFIG: AppConfig = {
     max_pages: 100,
     max_document_bytes: 50 * 1024 * 1024,
   },
-  assets: { background_removal_model: null },
+  assets: {
+    background_removal_model: {
+      id: 'u2netp',
+      name: 'U²-Net (small)',
+      url: '/media/models/u2netp.onnx',
+      bytes: 4574861,
+      sha256: '309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8',
+      input: {
+        name: 'input.1',
+        size: 320,
+        mean: [0.485, 0.456, 0.406],
+        std: [0.229, 0.224, 0.225],
+        rescale: 'max',
+      },
+      output: '1959',
+    },
+  },
 }
 
 interface OfflineElementsBundle {
