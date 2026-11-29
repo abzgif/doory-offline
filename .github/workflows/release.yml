@@ -133,9 +133,27 @@ jobs:
           p.write_text(s)
           PY
 
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Configure Google Maven Central mirror (avoids 429 rate limits on CI)
+        run: |
+          mkdir -p "$HOME/.gradle/init.d"
+          cat <<'GRADLE' > "$HOME/.gradle/init.d/maven-mirror.gradle"
+          allprojects {
+            buildscript {
+              repositories {
+                maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2") }
+              }
+            }
+            repositories {
+              maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2") }
+            }
+          }
+          GRADLE
+
       - name: Build release APK (arm64)
         working-directory: frontend
-        run: npx tauri android build --apk --target aarch64 --ci
+        run: npx tauri android build --apk --target aarch64 --ci || (sleep 15 && npx tauri android build --apk --target aarch64 --ci)
 
       - name: Package APK asset
         run: |
