@@ -75,6 +75,8 @@ jobs:
   publish-android:
     name: Android (arm64 APK)
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -93,7 +95,7 @@ jobs:
         run: |
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" "ndk;27.2.12479018" "platforms;android-35" "build-tools;35.0.0"
+          "$SDKMANAGER" "ndk;27.2.12479018" "platforms;android-36" "build-tools;36.0.0"
           echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
 
       - name: Install Rust Android target
@@ -122,8 +124,8 @@ jobs:
           import re
           p = Path("src-tauri/gen/android/app/build.gradle.kts")
           s = p.read_text()
-          s = re.sub(r"compileSdk\s*=\s*\d+", "compileSdk = 35", s)
-          s = re.sub(r"targetSdk\s*=\s*\d+", "targetSdk = 35", s)
+          s = re.sub(r"compileSdk\s*=\s*\d+", "compileSdk = 36", s)
+          s = re.sub(r"targetSdk\s*=\s*\d+", "targetSdk = 36", s)
           if 'signingConfigs.getByName("debug")' not in s:
               s = s.replace(
                   'getByName("release") {',
@@ -155,23 +157,23 @@ jobs:
         working-directory: frontend
         run: npx tauri android build --apk --target aarch64 --ci || (sleep 15 && npx tauri android build --apk --target aarch64 --ci)
 
-      - name: Package APK asset
+      - name: Upload Android APK to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${{ inputs.tag || github.ref_name }}"
           APK=$(find frontend/src-tauri/gen/android/app/build/outputs/apk -name "*.apk" | head -n 1)
           test -n "$APK"
-          cp "$APK" "Doory-Offline-${TAG}-android-arm64.apk"
-
-      - name: Upload Android APK to GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ inputs.tag || github.ref_name }}
-          name: 'Doory Offline ${{ inputs.tag || github.ref_name }}'
-          files: Doory-Offline-*-android-arm64.apk
+          OUT="Doory-Offline-${TAG}-android-arm64.apk"
+          cp "$APK" "$OUT"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Doory Offline $TAG" --notes "Cross-platform offline installers for macOS, Windows, Linux, Android (arm64 APK), and iOS (unsigned IPA)."
+          gh release upload "$TAG" "$OUT" --clobber
 
   publish-ios:
     name: iOS (Unsigned IPA)
     runs-on: macos-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -199,22 +201,24 @@ jobs:
         working-directory: frontend
         run: npx tauri ios init --ci
 
-      - name: Build unsigned iOS app & package IPA
+      - name: Build unsigned iOS IPA & upload to GitHub Release
         working-directory: frontend
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           npx tauri ios build --target aarch64 --no-sign --ci
-          APP_PATH=$(find src-tauri/gen/apple/build -name "*.app" -type d | head -n 1)
-          echo "Found iOS app bundle: $APP_PATH"
-          test -n "$APP_PATH"
-          rm -rf Payload
-          mkdir -p Payload
-          cp -R "$APP_PATH" Payload/
           TAG="${{ inputs.tag || github.ref_name }}"
-          zip -r "../Doory-Offline-${TAG}-ios-unsigned.ipa" Payload
-
-      - name: Upload iOS IPA to GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ inputs.tag || github.ref_name }}
-          name: 'Doory Offline ${{ inputs.tag || github.ref_name }}'
-          files: Doory-Offline-*-ios-unsigned.ipa
+          OUT="../Doory-Offline-${TAG}-ios-unsigned.ipa"
+          BUILT_IPA=$(find src-tauri/gen/apple/build -name "*.ipa" | head -n 1)
+          if [ -n "$BUILT_IPA" ]; then
+            cp "$BUILT_IPA" "$OUT"
+          else
+            APP_PATH=$(find src-tauri/gen/apple/build -name "*.app" -type d | head -n 1)
+            test -n "$APP_PATH"
+            rm -rf Payload
+            mkdir -p Payload
+            cp -R "$APP_PATH" Payload/
+            zip -r "$OUT" Payload
+          fi
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Doory Offline $TAG" --notes "Cross-platform offline installers for macOS, Windows, Linux, Android (arm64 APK), and iOS (unsigned IPA)."
+          gh release upload "$TAG" "$OUT" --clobber
