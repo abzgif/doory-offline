@@ -1,8 +1,9 @@
-export const APP_VERSION = '0.1.1'
+export const APP_VERSION = '0.1.2'
 export const OFFLINE_REPO_SLUG = 'abzgif/doory-offline'
 export const OFFLINE_REPO_URL = `https://github.com/${OFFLINE_REPO_SLUG}`
 export const OFFLINE_RELEASES_URL = `${OFFLINE_REPO_URL}/releases`
 const LATEST_RELEASE_API = `https://api.github.com/repos/${OFFLINE_REPO_SLUG}/releases/latest`
+const FALLBACK_CONFIG_URL = `https://raw.githubusercontent.com/${OFFLINE_REPO_SLUG}/main/frontend/src-tauri/tauri.conf.json`
 
 export function isDesktopApp(): boolean {
   if (typeof window === 'undefined') return false
@@ -67,6 +68,37 @@ interface GitHubReleaseResponse {
   published_at?: string
 }
 
+async function checkViaRawConfig(signal?: AbortSignal): Promise<UpdateCheckResult | null> {
+  try {
+    const res = await fetch(FALLBACK_CONFIG_URL, { cache: 'no-store', signal })
+    if (!res.ok) return null
+    const data = (await res.json()) as { version?: string }
+    const latestVersion = (data.version ?? '').trim().replace(/^v/i, '')
+    if (!latestVersion) return null
+    const releaseUrl = `${OFFLINE_RELEASES_URL}/latest`
+    if (compareVersions(latestVersion, APP_VERSION) > 0) {
+      return {
+        status: 'update-available',
+        currentVersion: APP_VERSION,
+        latestVersion,
+        releaseName: `Doory Offline v${latestVersion}`,
+        notes: '',
+        releaseUrl,
+        publishedAt: null,
+      }
+    }
+    return {
+      status: 'up-to-date',
+      currentVersion: APP_VERSION,
+      latestVersion,
+      releaseUrl,
+    }
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') throw error
+    return null
+  }
+}
+
 export async function checkForDesktopUpdate(signal?: AbortSignal): Promise<UpdateCheckResult> {
   try {
     const response = await fetch(LATEST_RELEASE_API, {
@@ -80,7 +112,13 @@ export async function checkForDesktopUpdate(signal?: AbortSignal): Promise<Updat
         releasesUrl: OFFLINE_RELEASES_URL,
       }
     }
+    if (response.status === 403 || response.status === 429) {
+      const fallback = await checkViaRawConfig(signal)
+      if (fallback) return fallback
+    }
     if (!response.ok) {
+      const fallback = await checkViaRawConfig(signal)
+      if (fallback) return fallback
       return {
         status: 'error',
         currentVersion: APP_VERSION,
@@ -114,6 +152,8 @@ export async function checkForDesktopUpdate(signal?: AbortSignal): Promise<Updat
     if (error instanceof DOMException && error.name === 'AbortError') {
       throw error
     }
+    const fallback = await checkViaRawConfig(signal)
+    if (fallback) return fallback
     return {
       status: 'error',
       currentVersion: APP_VERSION,
