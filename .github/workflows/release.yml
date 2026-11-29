@@ -91,8 +91,9 @@ jobs:
 
       - uses: android-actions/setup-android@v3
 
-      - name: Install Android NDK
+      - name: Install Android SDK & NDK
         run: |
+          yes | sdkmanager --licenses > /dev/null || true
           sdkmanager "ndk;27.2.12479018" "platforms;android-35" "build-tools;35.0.0"
           echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
 
@@ -113,19 +114,35 @@ jobs:
       - name: Initialize Android project & apply Doory Offline overrides
         working-directory: frontend
         run: |
-          npm run tauri -- android init --ci
+          npx tauri android init --ci
           cp -R src-tauri/icons/android/* src-tauri/gen/android/app/src/main/res/
-          cp -R src-tauri/android-overrides/app/* src-tauri/gen/android/app/
-          sed -i 's/compileSdk = 37/compileSdk = 35/g; s/targetSdk = 37/targetSdk = 35/g' src-tauri/gen/android/app/build.gradle.kts
+          cp -R src-tauri/android-overrides/app/src/* src-tauri/gen/android/app/src/
+          cp src-tauri/android-overrides/app/proguard-rules.pro src-tauri/gen/android/app/proguard-rules.pro
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("src-tauri/gen/android/app/build.gradle.kts")
+          s = p.read_text()
+          s = re.sub(r"compileSdk\s*=\s*\d+", "compileSdk = 35", s)
+          s = re.sub(r"targetSdk\s*=\s*\d+", "targetSdk = 35", s)
+          if 'signingConfigs.getByName("debug")' not in s:
+              s = s.replace(
+                  'getByName("release") {',
+                  'getByName("release") {\n            signingConfig = signingConfigs.getByName("debug")\n            isShrinkResources = true',
+                  1,
+              )
+          p.write_text(s)
+          PY
 
       - name: Build release APK (arm64)
         working-directory: frontend
-        run: npm run tauri -- android build --apk --target aarch64
+        run: npx tauri android build --apk --target aarch64 --ci
 
       - name: Package APK asset
         run: |
           TAG="${{ inputs.tag || github.ref_name }}"
           APK=$(find frontend/src-tauri/gen/android/app/build/outputs/apk -name "*.apk" | head -n 1)
+          test -n "$APK"
           cp "$APK" "Doory-Offline-${TAG}-android-arm64.apk"
 
       - name: Upload Android APK to GitHub Release
@@ -163,33 +180,20 @@ jobs:
 
       - name: Initialize iOS project
         working-directory: frontend
-        run: npm run tauri -- ios init --ci
+        run: npx tauri ios init --ci
 
       - name: Build unsigned iOS app & package IPA
         working-directory: frontend
         run: |
-          npm run build
-          cd src-tauri
-          cargo build --release --target aarch64-apple-ios
-          PROJ=$(find gen/apple -maxdepth 1 -name "*.xcodeproj" | head -n 1)
-          SCHEME=$(xcodebuild -list -project "$PROJ" | awk '/Schemes:/{getline; gsub(/^[ \t]+|[ \t]+$/, ""); print; exit}')
-          echo "Building project=$PROJ scheme=$SCHEME"
-          xcodebuild \
-            -project "$PROJ" \
-            -scheme "$SCHEME" \
-            -configuration Release \
-            -sdk iphoneos \
-            -derivedDataPath gen/apple/build \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            DEVELOPMENT_TEAM="" \
-            build
-          APP_PATH=$(find gen/apple/build -name "*.app" -type d | head -n 1)
+          npx tauri ios build --target aarch64 --no-sign --ci
+          APP_PATH=$(find src-tauri/gen/apple/build -name "*.app" -type d | head -n 1)
+          echo "Found iOS app bundle: $APP_PATH"
+          test -n "$APP_PATH"
+          rm -rf Payload
           mkdir -p Payload
           cp -R "$APP_PATH" Payload/
           TAG="${{ inputs.tag || github.ref_name }}"
-          zip -r "../../Doory-Offline-${TAG}-ios-unsigned.ipa" Payload
+          zip -r "../Doory-Offline-${TAG}-ios-unsigned.ipa" Payload
 
       - name: Upload iOS IPA to GitHub Release
         uses: softprops/action-gh-release@v2
