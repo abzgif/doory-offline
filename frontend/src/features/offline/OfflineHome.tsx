@@ -22,20 +22,29 @@ import { deleteLocalDesign, listLocalDesigns, type LocalDesignSummary } from '@/
 import { importLocalProject } from '@/lib/local/projectArchive'
 import { REPO_URL } from '@/lib/links'
 import { quickPresets, useSizePresets } from '@/lib/sizePresets'
+import { useTheme } from '@/lib/theme'
 import { formatRelative } from '@/lib/time'
 import {
   APP_VERSION,
   checkForDesktopUpdate,
-  isDesktopApp,
+  detectPlatform,
+  downloadAndInstallUpdate,
   OFFLINE_REPO_SLUG,
   OFFLINE_REPO_URL,
+  supportsInAppInstall,
+  type DownloadProgress,
   type UpdateCheckResult,
 } from '@/lib/updater'
-import { useTheme } from '@/lib/theme'
 import { useBlobUrl } from '@/lib/useBlobUrl'
 import { usePageMeta } from '@/lib/usePageMeta'
 import { Button, ConfirmDialog, Dialog, Logo, Thumbnail, useToast } from '@/ui'
 import styles from './OfflineHome.module.css'
+
+function formatBytes(bytes: number): string {
+  if (bytes <= 0) return '0 MB'
+  const mb = bytes / (1024 * 1024)
+  return mb >= 1 ? `${mb.toFixed(1)} MB` : `${Math.round(bytes / 1024)} KB`
+}
 
 function DesignCard({
   design,
@@ -80,8 +89,9 @@ export default function OfflineHome() {
   const navigate = useNavigate()
   const { toast } = useToast()
   const catalogue = useSizePresets()
-  const desktop = isDesktopApp()
-  const isAndroid = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent)
+  const platform = detectPlatform()
+  const isAndroid = platform === 'android'
+  const canInstallInApp = supportsInAppInstall()
   const { effective: theme, toggleTheme } = useTheme()
 
   const [designs, setDesigns] = useState<LocalDesignSummary[]>([])
@@ -92,7 +102,11 @@ export default function OfflineHome() {
   const [importing, setImporting] = useState(false)
   const [dropping, setDropping] = useState(false)
   const [checkingUpdate, setCheckingUpdate] = useState(false)
+  const [hasUpdateBadge, setHasUpdateBadge] = useState(false)
   const [updateResult, setUpdateResult] = useState<UpdateCheckResult | null>(null)
+  const [downloadingUpdate, setDownloadingUpdate] = useState(false)
+  const [downloadProgress, setDownloadProgress] = useState<DownloadProgress | null>(null)
+  const [installNotice, setInstallNotice] = useState<string | null>(null)
 
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -109,6 +123,18 @@ export default function OfflineHome() {
   useEffect(() => {
     void refreshDesigns()
   }, [refreshDesigns])
+
+  // Silent once-per-session update check when online (never blocks offline usage).
+  useEffect(() => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return
+    const controller = new AbortController()
+    void checkForDesktopUpdate(controller.signal)
+      .then((res) => {
+        if (res.status === 'update-available') setHasUpdateBadge(true)
+      })
+      .catch(() => undefined)
+    return () => controller.abort()
+  }, [])
 
   const filteredDesigns = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -140,11 +166,42 @@ export default function OfflineHome() {
 
   const handleCheckUpdate = async () => {
     setCheckingUpdate(true)
+    setInstallNotice(null)
+    setDownloadProgress(null)
     try {
       const result = await checkForDesktopUpdate()
       setUpdateResult(result)
+      setHasUpdateBadge(result.status === 'update-available')
     } finally {
       setCheckingUpdate(false)
+    }
+  }
+
+  const handleDownloadAndInstall = async () => {
+    if (!updateResult || updateResult.status !== 'update-available' || !updateResult.asset) return
+    setDownloadingUpdate(true)
+    setInstallNotice(null)
+    setDownloadProgress({ loaded: 0, total: updateResult.asset.size, percent: 0 })
+    try {
+      const { installed } = await downloadAndInstallUpdate(updateResult.asset, (progress) => {
+        setDownloadProgress(progress)
+      })
+      if (installed) {
+        setInstallNotice('Installer downloaded and opened. Follow the prompt to finish updating.')
+        toast({ title: 'Installer launched', description: updateResult.asset.name, variant: 'success' })
+      } else if (isAndroid) {
+        setInstallNotice('APK download started in your system downloader. Tap the notification to install.')
+      } else {
+        setInstallNotice('Download started in your browser.')
+      }
+    } catch (error) {
+      toast({
+        title: 'Update download failed',
+        description: error instanceof Error ? error.message : 'Try downloading directly from GitHub Releases.',
+        variant: 'error',
+      })
+    } finally {
+      setDownloadingUpdate(false)
     }
   }
 
@@ -202,17 +259,18 @@ export default function OfflineHome() {
           >
             {theme === 'dark' ? 'Light' : 'Dark'}
           </Button>
-          {desktop ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              loading={checkingUpdate}
-              leftIcon={<RefreshCw size={15} aria-hidden="true" />}
-              onClick={() => void handleCheckUpdate()}
-            >
-              {msg('Updates')}
-            </Button>
-          ) : null}
+
+          <Button
+            variant="ghost"
+            size="sm"
+            loading={checkingUpdate}
+            className={styles.updateBtn}
+            leftIcon={<RefreshCw size={15} aria-hidden="true" />}
+            onClick={() => void handleCheckUpdate()}
+          >
+            {msg('Updates')}
+            {hasUpdateBadge ? <span className={styles.updateDot} aria-label="Update available" /> : null}
+          </Button>
 
           <Button
             variant="secondary"
@@ -342,6 +400,10 @@ export default function OfflineHome() {
             {OFFLINE_REPO_SLUG}
           </a>
           <span>· v{APP_VERSION}</span>
+          <span>· More projects:</span>
+          <a href="https://bytegif.com" target="_blank" rel="noopener noreferrer">
+            bytegif.com
+          </a>
         </span>
       </footer>
 
@@ -371,7 +433,9 @@ export default function OfflineHome() {
 
       <Dialog
         open={updateResult !== null}
-        onClose={() => setUpdateResult(null)}
+        onClose={() => {
+          if (!downloadingUpdate) setUpdateResult(null)
+        }}
         title={
           updateResult?.status === 'update-available'
             ? `Update available (v${updateResult.latestVersion})`
@@ -388,20 +452,51 @@ export default function OfflineHome() {
             <p className={styles.updateSummary}>
               <strong>{updateResult.releaseName}</strong> is available on GitHub (you have v
               {updateResult.currentVersion}).
+              {updateResult.asset ? ` Package: ${updateResult.asset.name} (${formatBytes(updateResult.asset.size)}).` : ''}
             </p>
             {updateResult.notes ? <pre className={styles.updateNotes}>{updateResult.notes}</pre> : null}
+            {downloadProgress ? (
+              <div className={styles.progressWrap}>
+                <div className={styles.progressTrack}>
+                  <div
+                    className={styles.progressFill}
+                    style={{ width: `${downloadProgress.percent ?? 100}%` }}
+                  />
+                </div>
+                <span className={styles.progressLabel}>
+                  {downloadProgress.percent !== null
+                    ? `${downloadProgress.percent}% · ${formatBytes(downloadProgress.loaded)} / ${formatBytes(downloadProgress.total)}`
+                    : `Downloaded ${formatBytes(downloadProgress.loaded)}`}
+                </span>
+              </div>
+            ) : null}
+            {installNotice ? <p className={styles.updateOk}>{installNotice}</p> : null}
             <div className={styles.updateActions}>
+              {updateResult.asset ? (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  loading={downloadingUpdate}
+                  leftIcon={<Download size={15} aria-hidden="true" />}
+                  onClick={() => void handleDownloadAndInstall()}
+                >
+                  {canInstallInApp
+                    ? 'Download & Install'
+                    : isAndroid
+                      ? 'Download APK'
+                      : 'Download Update'}
+                </Button>
+              ) : null}
               <a
                 href={updateResult.releaseUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={styles.downloadLink}
+                className={updateResult.asset ? styles.secondaryLink : styles.downloadLink}
               >
-                <Download size={15} aria-hidden="true" />
-                Download release
+                GitHub Release
                 <ExternalLink size={13} aria-hidden="true" />
               </a>
-              <Button variant="ghost" size="sm" onClick={() => setUpdateResult(null)}>
+              <Button variant="ghost" size="sm" disabled={downloadingUpdate} onClick={() => setUpdateResult(null)}>
                 Close
               </Button>
             </div>
@@ -413,6 +508,15 @@ export default function OfflineHome() {
               <span>Doory Offline v{updateResult.currentVersion} is the latest version.</span>
             </p>
             <div className={styles.updateActions}>
+              <a
+                href={updateResult.releaseUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.secondaryLink}
+              >
+                Release Notes
+                <ExternalLink size={13} aria-hidden="true" />
+              </a>
               <Button variant="secondary" size="sm" onClick={() => setUpdateResult(null)}>
                 Close
               </Button>

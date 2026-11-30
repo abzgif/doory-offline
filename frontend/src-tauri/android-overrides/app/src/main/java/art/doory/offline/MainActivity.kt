@@ -127,5 +127,16 @@ class MainActivity : TauriActivity() {
         }
       }
     }
+    @JavascriptInterface
+    fun openExternalUrl(url: String) {
+      runOnUiThread {
+        try {
+          val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))
+          startActivity(intent)
+        } catch (e: Exception) {
+          Toast.makeText(this@MainActivity, "Could not open link: ${e.message}", Toast.LENGTH_LONG).show()
+        }
+      }
+    }
   }
 }

@@ -5,7 +5,7 @@ import { imageFilesFrom } from '../engine/files'
 import { endImageAssetDrag, hasImageAssetDrag, readImageAssetDrag } from '../drawers/imageAssetDrag'
 import { DEFAULT_METRICS, type CanvasWindow, type StackMetrics, computeCanvasWindow, computeStack, pageAtViewportCenter, slotLeft, visiblePageIds, windowContains } from '../engine/layout'
 import { getPageSize, pageSizes, widestPage } from '../engine/pageSizes'
-import { wheelZoom } from '../engine/zoom'
+import { clampZoom, wheelZoom } from '../engine/zoom'
 import { useLatest } from '../hooks/useLatest'
 import { t } from '../strings'
 import { LazyCommentPins } from './CommentPinsLoader'
@@ -60,6 +60,7 @@ export function Workspace({ stripOpen, onToggleStrip }: WorkspaceProps) {
   /** Changes whenever a page changes size, so the live windows are laid out again. */
   const sizesKey = useEditorState((s) => pageSizes(s.doc).map((z) => `${z.width}x${z.height}`).join(','))
   const scrollRef = useRef<HTMLDivElement>(null)
+  const contentRef = useRef<HTMLDivElement>(null)
   const artboards = useRef(new Map<string, HTMLDivElement>())
   const windows = useRef(new Map<string, { zoom: number; win: CanvasWindow; w: number; h: number }>())
   const [live, setLive] = useState<ReadonlySet<string>>(() => new Set([doc.pages[0].id]))
@@ -285,32 +286,110 @@ export function Workspace({ stripOpen, onToggleStrip }: WorkspaceProps) {
     return () => editor.setViewportController(null)
   }, [editor, updateLive, flushScroll])
 
-  // Wheel zoom (ctrl/cmd + wheel, trackpad pinch) and plain wheel scrolling.
+  // Wheel zoom (ctrl/cmd + wheel, trackpad pinch) coalesced per animation frame for smooth 60fps zooming.
   useEffect(() => {
     const scroller = scrollRef.current
     if (!scroller) return
+    let wheelRaf = 0
+    let pendingDelta = 0
+    let pendingAnchor = { clientX: 0, clientY: 0 }
     const onWheel = (e: WheelEvent): void => {
       if (!(e.ctrlKey || e.metaKey)) return
       e.preventDefault()
-      editor.view.setZoom(wheelZoom(editor.state.zoom, e.deltaY), { clientX: e.clientX, clientY: e.clientY })
+      pendingDelta += e.deltaY
+      pendingAnchor = { clientX: e.clientX, clientY: e.clientY }
+      if (wheelRaf) return
+      wheelRaf = requestAnimationFrame(() => {
+        wheelRaf = 0
+        const delta = pendingDelta
+        pendingDelta = 0
+        editor.view.setZoom(wheelZoom(editor.state.zoom, delta), pendingAnchor)
+      })
     }
     scroller.addEventListener('wheel', onWheel, { passive: false })
-    return () => scroller.removeEventListener('wheel', onWheel)
+    return () => {
+      scroller.removeEventListener('wheel', onWheel)
+      if (wheelRaf) cancelAnimationFrame(wheelRaf)
+    }
   }, [editor])
 
-  // Pan (space / hand tool / middle mouse) and two-finger pinch.
+  // Pan (space / hand tool / middle mouse) and GPU-accelerated two-finger mobile pinch zoom.
   useEffect(() => {
     const scroller = scrollRef.current
     if (!scroller) return
     const pointers = new Map<number, { x: number; y: number }>()
     let pan: { x: number; y: number; left: number; top: number; id: number } | null = null
-    let pinch: { dist: number; zoom: number } | null = null
+    let pinch: {
+      dist: number
+      zoom: number
+      midX: number
+      midY: number
+      startScrollLeft: number
+      startScrollTop: number
+      latestZoom: number
+      latestMidX: number
+      latestMidY: number
+    } | null = null
+    let pinchRaf = 0
+
+    const applyPinchPreview = (): void => {
+      pinchRaf = 0
+      const content = contentRef.current
+      if (!pinch || !content) return
+      const rect = scroller.getBoundingClientRect()
+      const scale = pinch.latestZoom / pinch.zoom
+      const dx = pinch.latestMidX - pinch.midX
+      const dy = pinch.latestMidY - pinch.midY
+      const ox = pinch.startScrollLeft + (pinch.midX - rect.left)
+      const oy = pinch.startScrollTop + (pinch.midY - rect.top)
+      content.style.willChange = 'transform'
+      content.style.transformOrigin = `${ox}px ${oy}px`
+      content.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${scale})`
+    }
+
+    const commitPinch = (): void => {
+      if (pinchRaf) {
+        cancelAnimationFrame(pinchRaf)
+        pinchRaf = 0
+      }
+      const active = pinch
+      pinch = null
+      scroller.style.touchAction = ''
+      const content = contentRef.current
+      if (content) {
+        content.style.transform = ''
+        content.style.transformOrigin = ''
+        content.style.willChange = ''
+      }
+      if (!active) return
+      const dx = active.latestMidX - active.midX
+      const dy = active.latestMidY - active.midY
+      scroller.scrollLeft = Math.max(0, active.startScrollLeft - dx)
+      scroller.scrollTop = Math.max(0, active.startScrollTop - dy)
+      lastScroll.current = { top: scroller.scrollTop, left: scroller.scrollLeft }
+      if (Math.abs(active.latestZoom - active.zoom) > 0.001) {
+        editor.view.setZoom(active.latestZoom, { clientX: active.latestMidX, clientY: active.latestMidY })
+      }
+    }
 
     const down = (e: PointerEvent): void => {
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
       if (pointers.size === 2) {
         const [a, b] = [...pointers.values()]
-        pinch = { dist: Math.hypot(a.x - b.x, a.y - b.y), zoom: editor.state.zoom }
+        const midX = (a.x + b.x) / 2
+        const midY = (a.y + b.y) / 2
+        pinch = {
+          dist: Math.hypot(a.x - b.x, a.y - b.y),
+          zoom: editor.state.zoom,
+          midX,
+          midY,
+          startScrollLeft: scroller.scrollLeft,
+          startScrollTop: scroller.scrollTop,
+          latestZoom: editor.state.zoom,
+          latestMidX: midX,
+          latestMidY: midY,
+        }
+        scroller.style.touchAction = 'none'
         pan = null
         return
       }
@@ -326,9 +405,15 @@ export function Workspace({ stripOpen, onToggleStrip }: WorkspaceProps) {
     const move = (e: PointerEvent): void => {
       if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
       if (pinch && pointers.size === 2) {
+        e.preventDefault()
         const [a, b] = [...pointers.values()]
         const dist = Math.hypot(a.x - b.x, a.y - b.y)
-        if (pinch.dist > 0) editor.view.setZoom(pinch.zoom * (dist / pinch.dist), { clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 })
+        if (pinch.dist > 0) {
+          pinch.latestZoom = clampZoom(pinch.zoom * (dist / pinch.dist))
+          pinch.latestMidX = (a.x + b.x) / 2
+          pinch.latestMidY = (a.y + b.y) / 2
+          if (!pinchRaf) pinchRaf = requestAnimationFrame(applyPinchPreview)
+        }
         return
       }
       if (pan && e.pointerId === pan.id) {
@@ -338,17 +423,18 @@ export function Workspace({ stripOpen, onToggleStrip }: WorkspaceProps) {
     }
     const up = (e: PointerEvent): void => {
       pointers.delete(e.pointerId)
-      if (pointers.size < 2) pinch = null
+      if (pinch && pointers.size < 2) commitPinch()
       if (pan && e.pointerId === pan.id) {
         pan = null
         scroller.classList.remove(styles.grabbing)
       }
     }
     scroller.addEventListener('pointerdown', down, true)
-    scroller.addEventListener('pointermove', move)
+    scroller.addEventListener('pointermove', move, { passive: false })
     scroller.addEventListener('pointerup', up)
     scroller.addEventListener('pointercancel', up)
     return () => {
+      if (pinch) commitPinch()
       scroller.removeEventListener('pointerdown', down, true)
       scroller.removeEventListener('pointermove', move)
       scroller.removeEventListener('pointerup', up)
@@ -501,7 +587,7 @@ export function Workspace({ stripOpen, onToggleStrip }: WorkspaceProps) {
           if (e.target === e.currentTarget) e.preventDefault()
         }}
       >
-        <div className={styles.content} data-workspace-bg style={{ minWidth: `max(100%, ${layout.contentWidth}px)`, paddingTop: metrics.padding, paddingBottom: metrics.padding }}>
+        <div ref={contentRef} className={styles.content} data-workspace-bg style={{ minWidth: `max(100%, ${layout.contentWidth}px)`, paddingTop: metrics.padding, paddingBottom: metrics.padding }}>
           {doc.pages.map((page, index) => {
             const slot = layout.slots[index]
             return (

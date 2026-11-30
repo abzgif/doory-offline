@@ -15,7 +15,9 @@
   justify-content: space-between;
   gap: 12px;
   padding: 10px 20px;
-  background: #ffffff;
+  background: rgb(255 255 255 / 0.86);
+  backdrop-filter: saturate(180%) blur(14px);
+  -webkit-backdrop-filter: saturate(180%) blur(14px);
   border-bottom: 1px solid #e4e4e7;
 }
 
@@ -172,6 +174,10 @@
   border-color: #18181b;
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.06);
   transform: translateY(-1px);
+}
+
+.presetCard:active {
+  transform: scale(0.98);
 }
 
 .customCard {
@@ -339,11 +345,55 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px 16px;
-  padding: 10px 20px;
+  padding: 10px 20px max(10px, env(safe-area-inset-bottom));
   border-top: 1px solid #e4e4e7;
-  background: #ffffff;
+  background: rgb(255 255 255 / 0.88);
+  backdrop-filter: saturate(180%) blur(12px);
+  -webkit-backdrop-filter: saturate(180%) blur(12px);
   font-size: 0.76rem;
   color: #71717a;
+}
+
+.updateBtn {
+  position: relative;
+}
+
+.updateDot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #16a34a;
+  box-shadow: 0 0 0 2px #ffffff;
+}
+
+.progressWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.progressTrack {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: #e4e4e7;
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  border-radius: 999px;
+  background: #18181b;
+  transition: width 140ms ease;
+}
+
+.progressLabel {
+  font-size: 0.76rem;
+  color: #71717a;
+  font-variant-numeric: tabular-nums;
 }
 
 .statusBar a {
@@ -479,8 +529,24 @@
 
 :global(html[data-theme='dark']) .topbar,
 :global(html[data-theme='dark']) .statusBar {
-  background: #141417;
+  background: rgb(20 20 23 / 0.86);
   border-color: #27272a;
+}
+
+:global(html[data-theme='dark']) .updateDot {
+  box-shadow: 0 0 0 2px #141417;
+}
+
+:global(html[data-theme='dark']) .progressTrack {
+  background: #27272a;
+}
+
+:global(html[data-theme='dark']) .progressFill {
+  background: #f4f4f5;
+}
+
+:global(html[data-theme='dark']) .progressLabel {
+  color: #a1a1aa;
 }
 
 :global(html[data-theme='dark']) .badge,
