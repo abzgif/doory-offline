@@ -12,6 +12,7 @@ import './styles/global.css'
 import { initContrast } from './lib/contrast'
 import { initTheme } from './lib/theme'
 import { isOfflineApp } from './lib/api/offline'
+import { installExternalLinkInterceptor } from './lib/links'
 import App from './App'
 import { loadLocale } from './i18n/catalog'
 import { getLocale, setLocale } from './i18n/locale'
@@ -21,6 +22,7 @@ initTheme()
 initContrast()
 if (isOfflineApp()) {
   setLocale('en')
+  installExternalLinkInterceptor()
   // Suppress default browser right-click menu on app chrome so desktop feels native (keep inputs & canvas intact).
   window.addEventListener('contextmenu', (e) => {
     const target = e.target as HTMLElement | null

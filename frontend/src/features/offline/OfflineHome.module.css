@@ -511,6 +511,16 @@
   .topbar {
     flex-wrap: wrap;
     padding: 10px 14px;
+    gap: 10px;
+  }
+  .brandGroup {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .actions {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 6px;
   }
   .searchWrap {
     order: 3;

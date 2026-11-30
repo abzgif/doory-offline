@@ -1,4 +1,6 @@
-export const APP_VERSION = '0.1.3'
+import { openExternalUrl } from './links'
+
+export const APP_VERSION = '0.1.4'
 export const OFFLINE_REPO_SLUG = 'abzgif/doory-offline'
 export const OFFLINE_REPO_URL = `https://github.com/${OFFLINE_REPO_SLUG}`
 export const OFFLINE_RELEASES_URL = `${OFFLINE_REPO_URL}/releases`
@@ -238,12 +240,7 @@ export async function downloadAndInstallUpdate(
 
   // On Android, trigger the system download manager / browser directly so Android prompts to install the APK.
   if (platform === 'android') {
-    const bridge = (window as Window & { DooryAndroid?: { openExternalUrl?: (url: string) => void } }).DooryAndroid
-    if (typeof bridge?.openExternalUrl === 'function') {
-      bridge.openExternalUrl(asset.url)
-    } else {
-      window.open(asset.url, '_blank', 'noopener,noreferrer')
-    }
+    openExternalUrl(asset.url)
     return { installed: false }
   }
 

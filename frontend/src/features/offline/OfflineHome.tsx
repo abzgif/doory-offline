@@ -234,6 +234,17 @@ export default function OfflineHome() {
         <div className={styles.brandGroup}>
           <Logo height={24} />
           <span className={styles.badge}>Offline</span>
+          <Button
+            variant="ghost"
+            size="sm"
+            loading={checkingUpdate}
+            className={styles.updateBtn}
+            leftIcon={<RefreshCw size={15} aria-hidden="true" />}
+            onClick={() => void handleCheckUpdate()}
+          >
+            {msg('Updates')}
+            {hasUpdateBadge ? <span className={styles.updateDot} aria-label="Update available" /> : null}
+          </Button>
         </div>
 
         <div className={styles.searchWrap}>
@@ -258,18 +269,6 @@ export default function OfflineHome() {
             onClick={toggleTheme}
           >
             {theme === 'dark' ? 'Light' : 'Dark'}
-          </Button>
-
-          <Button
-            variant="ghost"
-            size="sm"
-            loading={checkingUpdate}
-            className={styles.updateBtn}
-            leftIcon={<RefreshCw size={15} aria-hidden="true" />}
-            onClick={() => void handleCheckUpdate()}
-          >
-            {msg('Updates')}
-            {hasUpdateBadge ? <span className={styles.updateDot} aria-label="Update available" /> : null}
           </Button>
 
           <Button
