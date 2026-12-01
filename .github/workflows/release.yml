@@ -47,6 +47,10 @@ jobs:
         with:
           workspaces: frontend/src-tauri -> target
 
+      - name: Install macOS dependencies
+        if: matrix.platform == 'macos-latest'
+        run: brew install pkg-config cairo pango libpng jpeg giflib librsvg
+
       - name: Install Linux dependencies
         if: matrix.platform == 'ubuntu-22.04'
         run: |
@@ -190,6 +194,9 @@ jobs:
         uses: swatinem/rust-cache@v2
         with:
           workspaces: frontend/src-tauri -> target
+
+      - name: Install macOS dependencies
+        run: brew install pkg-config cairo pango libpng jpeg giflib librsvg
 
       - name: Install frontend dependencies
         working-directory: frontend
