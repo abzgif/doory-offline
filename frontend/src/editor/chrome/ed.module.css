@@ -698,6 +698,85 @@
   overflow-y: auto;
   user-select: none;
 }
+.cpHexBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.cpHexField {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--ed-border);
+  border-radius: var(--ed-radius-sm);
+  background: var(--ed-surface-2);
+  transition:
+    border-color var(--ed-dur),
+    box-shadow var(--ed-dur);
+}
+.cpHexField:focus-within {
+  border-color: var(--ed-accent);
+  box-shadow: var(--ed-focus-glow);
+}
+.cpHexField[data-invalid='true'] {
+  border-color: var(--ed-danger);
+}
+.cpHexPreview {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid var(--color-border-strong);
+}
+.cpHexInput {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--ed-text);
+  font: 600 12.5px / 1 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  outline: none;
+}
+.cpHexInput::placeholder {
+  color: var(--ed-text-dim);
+  opacity: 0.6;
+}
+.cpEyeBtn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--ed-border);
+  border-radius: var(--ed-radius-sm);
+  background: var(--ed-surface-2);
+  color: var(--ed-text);
+  cursor: pointer;
+  transition:
+    background var(--ed-dur),
+    border-color var(--ed-dur),
+    transform 0.1s;
+}
+.cpEyeBtn:hover {
+  background: var(--ed-surface-3);
+  border-color: var(--ed-text-dim);
+}
+.cpEyeBtn:active {
+  transform: scale(0.95);
+}
+.cpEyeBtn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
 .cpTitle {
   margin: 14px 0 8px;
   color: var(--ed-text-dim);

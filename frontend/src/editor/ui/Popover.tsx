@@ -128,6 +128,7 @@ export function Popover({ open, onClose, anchorRef, placement = 'bottom-start', 
     if (!open) return
     const onDown = (e: PointerEvent): void => {
       const target = e.target as Node
+      if ((target instanceof Element ? target : target.parentElement)?.closest('[data-eyedropper-overlay]')) return
       if (panelRef.current?.contains(target) || anchorRef.current?.contains(target)) return
       if (keepOpenRefs?.some((r) => r.current?.contains(target))) return
       if (inChildOf(target, id)) return

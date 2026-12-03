@@ -1,4 +1,5 @@
 import { Pipette } from 'lucide-react'
+import { pickColorFromCanvas } from './canvasEyedropper'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { type Hsva, hsvToRgb, parseColor, rgbToHsv, rgbaToHex } from '../engine/colors'
 import { useDocument, useEditorStateShallow } from '../context'
@@ -16,9 +17,7 @@ interface ColorPickerProps {
   extraSwatches?: { label: string; colors: readonly string[] }
 }
 
-interface EyeDropperLike {
-  open(): Promise<{ sRGBHex: string }>
-}
+
 
 const clamp01 = (n: number): number => Math.min(1, Math.max(0, n))
 const withHash = (text: string): string => (text.startsWith('#') ? text : `#${text}`)
@@ -80,14 +79,10 @@ export function ColorPicker({ value, onChange, allowAlpha = true, extraSwatches 
   }
 
   const eyeDropper = (): void => {
-    const Ctor = (window as unknown as { EyeDropper?: new () => EyeDropperLike }).EyeDropper
-    if (!Ctor) return
-    new Ctor()
-      .open()
-      .then((r) => pick(r.sRGBHex))
-      .catch(() => undefined)
+    void pickColorFromCanvas().then((picked) => {
+      if (picked) pick(picked)
+    })
   }
-  const canDrop = typeof window !== 'undefined' && 'EyeDropper' in window
 
   return (
     <div className={styles.picker}>
@@ -97,11 +92,9 @@ export function ColorPicker({ value, onChange, allowAlpha = true, extraSwatches 
           <HueSlider hue={hsva.h} onChange={(h) => emit({ ...hsva, h })} />
           {allowAlpha ? <AlphaSlider hsva={hsva} onChange={(a) => emit({ ...hsva, a })} /> : null}
         </div>
-        {canDrop ? (
-          <button type="button" className={styles.eye} onClick={eyeDropper} aria-label={t.picker.eyedropper} title={t.picker.eyedropper}>
-            <Pipette size={16} />
-          </button>
-        ) : null}
+        <button type="button" className={styles.eye} onClick={eyeDropper} aria-label={t.picker.eyedropper} title={t.picker.eyedropper}>
+          <Pipette size={16} />
+        </button>
       </div>
       <div className={styles.inputs}>
         <label className={`${styles.input} ${styles.hex}`}>

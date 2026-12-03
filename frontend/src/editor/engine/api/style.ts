@@ -86,6 +86,42 @@ function isEditableSvgChild(object: FabricObject): boolean {
   return false
 }
 
+/**
+ * Extracts a Blob for a FabricImage: tries `fetch(img.getSrc())` first, and falls back to drawing
+ * the already-decoded `HTMLImageElement` onto an off-DOM canvas if the URL cannot be fetched
+ * (e.g. revoked blob URL, custom Tauri protocol, or cross-origin asset).
+ */
+async function extractImageBlob(img: FabricImage, signal?: AbortSignal): Promise<Blob> {
+  const src = img.getSrc()
+  if (src) {
+    try {
+      const res = await fetch(src, { signal })
+      if (res.ok) {
+        const blob = await res.blob()
+        if (blob.size > 0) return blob
+      }
+    } catch (err) {
+      if (signal?.aborted) throw err
+    }
+  }
+  const el = img.getElement()
+  if (el && typeof document !== 'undefined') {
+    const natural = img.getOriginalSize()
+    const width = Math.max(1, Math.round(natural.width || img.width || 1))
+    const height = Math.max(1, Math.round(natural.height || img.height || 1))
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    const ctx = canvas.getContext('2d')
+    if (ctx) {
+      ctx.drawImage(el, 0, 0, width, height)
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
+      if (blob && blob.size > 0) return blob
+    }
+  }
+  throw new UpscaleError('The image source could not be read.')
+}
+
 export class StyleApi {
   constructor(private readonly engine: EditorEngine) {}
 
@@ -510,7 +546,7 @@ export class StyleApi {
     const stale = (): boolean => signal?.aborted === true || this.images()[0] !== img
     let result: Blob
     try {
-      const blob = await (await fetch(img.getSrc(), { signal })).blob()
+      const blob = await extractImageBlob(img, signal)
       result = await runUpscale(blob, { ...options, maxBytes: MAX_UPLOAD_BYTES }, onProgress, signal)
     } catch (error) {
       // Cancel is not a failure: the engine has stopped its work and the design stays as it was.
@@ -518,7 +554,7 @@ export class StyleApi {
       throw error
     }
     if (stale()) return false
-    const ext = result.type === 'image/webp' ? 'webp' : 'png'
+    const ext = result.type === 'image/webp' ? 'webp' : result.type === 'image/jpeg' ? 'jpg' : 'png'
     const ref = await this.engine.assets.upload(result, `upscaled-${target.width}x${target.height}.${ext}`)
     if (stale()) return false
     const crop = source.crop ? scaledCrop(source.crop, source.width, source.height, options.scale) : null

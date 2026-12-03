@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v0.1.4)'
+        description: 'Release tag (e.g. v0.1.5)'
         required: true
-        default: 'v0.1.4'
+        default: 'v0.1.5'
 
 permissions:
   contents: write
@@ -116,19 +116,44 @@ jobs:
 
       - name: Initialize Android project & apply Doory Offline overrides
         working-directory: frontend
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           npx tauri android init --ci
           cp -R src-tauri/icons/android/* src-tauri/gen/android/app/src/main/res/
           cp -R src-tauri/android-overrides/app/src/* src-tauri/gen/android/app/src/
           cp src-tauri/android-overrides/app/proguard-rules.pro src-tauri/gen/android/app/proguard-rules.pro
-          python3 - <<'PY'
+          HAS_RELEASE_KEYSTORE=0
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > src-tauri/gen/android/app/release.keystore
+            HAS_RELEASE_KEYSTORE=1
+          else
+            echo "::warning::ANDROID_KEYSTORE_BASE64 secret is not set; falling back to ephemeral debug keystore (in-place APK updates will fail)."
+          fi
+          HAS_RELEASE_KEYSTORE="$HAS_RELEASE_KEYSTORE" python3 - <<'PY'
           from pathlib import Path
-          import re
+          import os, re
           p = Path("src-tauri/gen/android/app/build.gradle.kts")
           s = p.read_text()
           s = re.sub(r"compileSdk\s*=\s*\d+", "compileSdk = 36", s)
           s = re.sub(r"targetSdk\s*=\s*\d+", "targetSdk = 36", s)
-          if 'signingConfigs.getByName("debug")' not in s:
+          if os.environ.get("HAS_RELEASE_KEYSTORE") == "1":
+              signing_block = '''    signingConfigs {
+        create("release") {
+            storeFile = file("release.keystore")
+            storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+            keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+        }
+    }
+    buildTypes {'''
+              s = s.replace("    buildTypes {", signing_block, 1)
+              s = s.replace(
+                  'getByName("release") {',
+                  'getByName("release") {\n            signingConfig = signingConfigs.getByName("release")\n            isShrinkResources = true',
+                  1,
+              )
+          elif 'signingConfigs.getByName("debug")' not in s:
               s = s.replace(
                   'getByName("release") {',
                   'getByName("release") {\n            signingConfig = signingConfigs.getByName("debug")\n            isShrinkResources = true',
@@ -157,6 +182,10 @@ jobs:
 
       - name: Build release APK (arm64)
         working-directory: frontend
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: npx tauri android build --apk --target aarch64 --ci || (sleep 15 && npx tauri android build --apk --target aarch64 --ci)
 
       - name: Upload Android APK to GitHub Release

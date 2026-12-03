@@ -1,6 +1,6 @@
 [package]
 name = "doory-offline"
-version = "0.1.4"
+version = "0.1.5"
 description = "Doory Offline — Free, open-source cross-platform design editor"
 authors = ["Abuzar Gifary", "Doory contributors"]
 repository = "https://github.com/abzgif/doory-offline"

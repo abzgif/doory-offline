@@ -1,7 +1,8 @@
 /**
- * The upscaling worker: decode, run the pure resampler and encode the result off the editor's main
- * thread, so the page stays responsive while a large photo is processed.
+ * The upscaling worker: decode, run Real-ESRGAN General x4v3 ONNX super-resolution, and encode
+ * the result off the editor's main thread so the UI stays responsive.
  */
+import { aiUpscaleImageData } from './ai'
 import { upscaleImageData } from './core'
 import { decodeImage, encodeResult } from './image'
 import type { UpscaleWorkerReply, UpscaleWorkerRequest } from './protocol'
@@ -18,20 +19,30 @@ async function run(request: Extract<UpscaleWorkerRequest, { type: 'run' }>): Pro
   const { id } = request
   try {
     const image = await decodeImage(request.image)
-    scope.postMessage({ type: 'progress', id, percent: 1 })
-    const result = upscaleImageData(image.rgba, image.width, image.height, {
-      scale: request.options.scale,
-      method: request.options.method,
-      detail: request.options.detail,
-      // Encoding the result is the last few percent of the work.
-      onProgress: (percent) => scope.postMessage({ type: 'progress', id, percent: Math.round(percent * 0.95) }),
-    })
+    scope.postMessage({ type: 'progress', id, percent: 2 })
+    const result =
+      request.modelUrl && request.wasmUrl
+        ? await aiUpscaleImageData(
+            image.rgba,
+            image.width,
+            image.height,
+            request.options.scale,
+            request.modelUrl,
+            request.wasmUrl,
+            (percent) => scope.postMessage({ type: 'progress', id, percent: Math.round(percent * 0.96) }),
+          )
+        : upscaleImageData(image.rgba, image.width, image.height, {
+            scale: request.options.scale,
+            method: request.options.method,
+            detail: request.options.detail,
+            onProgress: (percent) => scope.postMessage({ type: 'progress', id, percent: Math.round(percent * 0.95) }),
+          })
     const encoded = await encodeResult(result.data, result.width, result.height, request.options.method ?? 'photo', request.options.maxBytes)
     scope.postMessage({ type: 'progress', id, percent: 100 })
     scope.postMessage({ type: 'done', id, result: encoded })
   } catch (error) {
     // A browser error ("Array buffer allocation failed", a canvas that could not be made) means nothing to
-    // the person; the editor shows its own message for it.
+    // the person; the client retries on the main thread or shows its own friendly message.
     scope.postMessage({ type: 'failed', id, message: error instanceof UpscaleError ? error.message : undefined })
   }
 }

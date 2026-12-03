@@ -595,7 +595,7 @@ const english = {
     upscaleCrop: 'Visible crop',
     upscaleTarget: 'New size',
     upscaleScale: 'Scale',
-    upscaleNote: 'Keeps the crop and frame. Runs on this device with no models or external services.',
+    upscaleNote: 'Keeps the crop and frame. Uses Real-ESRGAN AI locally on this device — 100% offline.',
     upscaleLarge: 'Large results can take a while and use a lot of memory.',
     upscaleWorking: 'Upscaling…',
     upscaleDone: 'Image upscaled',

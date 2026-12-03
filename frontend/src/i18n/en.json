@@ -1469,7 +1469,7 @@
   "dialog.upscaleDone": "Image upscaled",
   "dialog.upscaleLarge": "Large results can take a while and use a lot of memory.",
   "dialog.upscaleNotApplied": "Nothing was upscaled. Select the picture and try again.",
-  "dialog.upscaleNote": "Keeps the crop and frame. Runs on this device with no models or external services.",
+  "dialog.upscaleNote": "Keeps the crop and frame. Uses Real-ESRGAN AI locally on this device — 100% offline.",
   "dialog.upscaleRetry": "Try again",
   "dialog.upscaleScale": "Scale",
   "dialog.upscaleSource": "Current size",

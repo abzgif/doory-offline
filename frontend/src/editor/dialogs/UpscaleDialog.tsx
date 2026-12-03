@@ -91,6 +91,7 @@ export function UpscaleDialog() {
         <div className={styles.stack}>
           <p role="status" className={styles.muted}>
             {t.dialog.upscaleWorking}
+            {status.percent > 0 ? ` ${status.percent}%` : ''}
           </p>
           <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={status.percent} aria-label={t.dialog.upscaleTitle} className={styles.progress}>
             <div style={{ width: `${Math.max(4, status.percent)}%` }} />

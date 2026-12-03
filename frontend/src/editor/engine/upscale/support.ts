@@ -1,8 +1,10 @@
 import { MAX_OUTPUT_PIXELS } from './types'
 
-/** The upscaler needs a module worker, an offscreen canvas and the browser's image decoder. */
+/** The upscaler runs in a worker with OffscreenCanvas when available, and falls back to HTMLCanvasElement on the main thread. */
 export function isUpscaleSupported(): boolean {
-  return typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined' && typeof createImageBitmap === 'function'
+  const hasWorker = typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined' && typeof createImageBitmap === 'function'
+  const hasDomCanvas = typeof document !== 'undefined' && typeof HTMLCanvasElement !== 'undefined'
+  return hasWorker || hasDomCanvas
 }
 
 /**

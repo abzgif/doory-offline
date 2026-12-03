@@ -1,10 +1,12 @@
+import { Pipette } from 'lucide-react'
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useDocument } from '../context'
-import { normalizeColor } from '../engine/colors'
+import { normalizeColor, parseColor, rgbaToHex } from '../engine/colors'
 import { documentColors } from '../engine/docOps'
 import { useCanvasIllustrationColors } from '../hooks/useCanvasIllustrationColors'
 import { type FillSpec, fillCssPreview, gradientCss } from '../engine/objects/fills'
 import { t } from '../strings'
+import { pickColorFromCanvas } from '../ui/canvasEyedropper'
 import { ColorPicker } from '../ui/ColorPicker'
 import { FillEditor } from '../ui/FillEditor'
 import { Popover } from '../ui/Popover'
@@ -58,23 +60,43 @@ export function ColorTool({ label, value, onChange, allowNone, allowGradient, ri
         />
       </Tooltip>
       <Popover open={open} onClose={() => setOpen(false)} anchorRef={ref} label={label} placement="bottom" variant="plain" cover focusOnOpen={keyboard}>
-        <SwatchGrid value={value} onChange={onChange} allowNone={allowNone} allowGradient={allowGradient} mixed={mixed} testId={testId} />
+        <SwatchGrid value={value} onChange={onChange} onClose={() => setOpen(false)} allowNone={allowNone} allowGradient={allowGradient} mixed={mixed} testId={testId} />
       </Popover>
     </>
   )
 }
 
-function SwatchGrid({ value, onChange, allowNone, allowGradient, mixed, testId }: Pick<ColorToolProps, 'value' | 'onChange' | 'allowNone' | 'allowGradient' | 'mixed' | 'testId'>) {
+const withHash = (text: string): string => (text.startsWith('#') ? text : `#${text}`)
+
+function SwatchGrid({ value, onChange, onClose, allowNone, allowGradient, mixed, testId }: Pick<ColorToolProps, 'value' | 'onChange' | 'allowNone' | 'allowGradient' | 'mixed' | 'testId'> & { onClose: () => void }) {
   const doc = useDocument()
   const canvasColors = useCanvasIllustrationColors()
   const [showAll, setShowAll] = useState(false)
   const [view, setView] = useState<'swatches' | 'custom'>('swatches')
+  const [hexDraft, setHexDraft] = useState<string | null>(null)
   const design = useMemo(() => documentColors(doc, 30), [doc])
   const brand = useSyncExternalStore(palettes.subscribe, palettes.getSnapshot).find((p) => p.id === 'brand')
   const active = !mixed && value.type === 'solid' ? normalizeColor(value.color).toLowerCase() : null
+  const currentHex = !mixed && value.type === 'solid' && !isNone(value.color) ? normalizeColor(value.color).toUpperCase() : ''
+  const hexInvalid = hexDraft !== null && hexDraft.trim() !== '' && parseColor(withHash(hexDraft.trim())) === null
   const shown = showAll ? design : design.slice(0, DESIGN_COLORS_SHOWN)
 
   const solid = (color: string, key?: string): void => onChange({ type: 'solid', color }, key)
+  const handleHexChange = (raw: string): void => {
+    setHexDraft(raw)
+    const trimmed = raw.trim()
+    if (!trimmed) return
+    const parsed = parseColor(withHash(trimmed))
+    if (parsed) {
+      solid(rgbaToHex(parsed), 'fill-hex')
+    }
+  }
+  const handleEyedropper = (): void => {
+    onClose()
+    void pickColorFromCanvas().then((picked) => {
+      if (picked) solid(picked, 'fill-eyedropper')
+    })
+  }
   const swatch = (color: string, id: string): React.ReactNode => (
     <button key={id} type="button" className={`${ed.cpSwatch} ${active === color.toLowerCase() ? ed.cpOn : ''}`} style={{ background: color, border: color.toLowerCase() === '#ffffff' ? '1px solid var(--ed-border)' : undefined }} title={color} aria-label={t.swatches.use(color)} data-testid={`${testId}-swatch`} onClick={() => solid(color)} />
   )
@@ -93,6 +115,41 @@ function SwatchGrid({ value, onChange, allowNone, allowGradient, mixed, testId }
 
   return (
     <div className={ed.colorPicker} data-testid={`${testId}-popover`}>
+      <div className={ed.cpHexBar}>
+        <div className={ed.cpHexField} data-invalid={hexInvalid || undefined}>
+          <span className={ed.cpHexPreview} style={{ background: currentHex || 'transparent' }} />
+          <input
+            type="text"
+            className={ed.cpHexInput}
+            value={hexDraft ?? currentHex}
+            placeholder="#000000"
+            aria-label={t.picker.hexColor}
+            aria-invalid={hexInvalid || undefined}
+            spellCheck={false}
+            maxLength={9}
+            data-testid={`${testId}-hex`}
+            onChange={(e) => handleHexChange(e.target.value)}
+            onFocus={(e) => e.currentTarget.select()}
+            onBlur={() => setHexDraft(null)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                setHexDraft(null)
+                e.currentTarget.blur()
+              }
+            }}
+          />
+        </div>
+        <button
+          type="button"
+          className={ed.cpEyeBtn}
+          onClick={handleEyedropper}
+          aria-label={t.picker.eyedropper}
+          title={t.picker.eyedropper}
+          data-testid={`${testId}-eyedropper`}
+        >
+          <Pipette size={15} />
+        </button>
+      </div>
       {brand ? (
         <>
           <p className={ed.cpTitle}>{brand.label}</p>
