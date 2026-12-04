@@ -1,18 +1,58 @@
+<div align="center">
+
+<img src="frontend/src-tauri/icons/icon.png" width="128" alt="Doory Offline Logo" />
+
 # Doory Offline
 
-A 100% offline, open-source, cross-platform graphic design editor built on [Doory](https://github.com/shaongitbd/doory) and packaged as a native app for **macOS, Windows, Linux, Android, and iOS** using **Tauri v2**.
+**A 100% offline, open-source, cross-platform graphic design editor for macOS, Windows, Linux, Android, and iOS.**
 
-Distributed exclusively on GitHub — no accounts, no cloud lock-in, no subscriptions, and no telemetry.
+[[https://img.shields.io/badge/More%20Projects-bytegif.com-18181b?style=flat&logo=googlechrome&logoColor=white]](https://bytegif.com)
+[[https://img.shields.io/github/v/release/abzgif/doory-offline?label=Latest%20Release&color=22c55e]](https://github.com/abzgif/doory-offline/releases/latest)
+[[https://img.shields.io/badge/License-AAL-3b82f6]](LICENSE)
+[[https://img.shields.io/badge/Tauri-v2-24C8DB?logo=tauri&logoColor=white]](https://tauri.app)
+[[https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black]](https://react.dev)
+[[https://img.shields.io/badge/Platforms-macOS%20%7C%20Windows%20%7C%20Linux%20%7C%20Android%20%7C%20iOS-22c55e]](#download)
 
-## Features
+</div>
 
-- **100% Offline-First**: Every project, brand kit, version snapshot, and design note stays locally on your device in IndexedDB, with `.doory` file backup and restore.
-- **Offline AI Background Removal**: Bundled `U²-Net (small)` (`u2netp.onnx`, Apache-2.0) running locally via ONNX Runtime Web — no API keys or internet required.
-- **572 Bundled Vector Elements**: 12 CC0 SVG packs (shapes, lines, frames, masks, arrows, badges, bubbles, charts, dividers, doodles, lettering, patterns, promo stickers, and social/UI icons) plus 13 canvas size preset groups.
-- **Typography**: Bundled variable fonts (`Inter`, `Plus Jakarta Sans`, `Nunito`, `Fraunces`, `Caveat`), local system fonts, and custom `.ttf` / `.otf` / `.woff` / `.woff2` uploads.
-- **Multi-Format Client-Side Exports**: Export designs to PNG, JPG, SVG, PDF, MP4, WebM, and GIF using native system Save dialogs.
-- **Dark & Light Themes**: Follows your OS theme automatically with a manual switcher in the home screen and editor top bar.
-- **Built-In GitHub Updater**: Checks [GitHub Releases](https://github.com/abzgif/doory-offline/releases) on startup, downloads the matching installer with live progress, and launches the native installer directly on desktop (or opens the direct APK download on Android).
+**Doory Offline** is a completely offline, native desktop and mobile graphic design editor forked from [Doory](https://github.com/shaongitbd/doory) and packaged with **Tauri v2**. Every design, brand kit, font, vector pack, and AI model runs locally on your device — no accounts, no Django/PostgreSQL server, no cloud lock-in, no subscriptions, and no telemetry.
+
+Distributed exclusively on GitHub: [https://github.com/abzgif/doory-offline](https://github.com/abzgif/doory-offline)
+
+## Screenshots
+
+| Home Workspace | 1,615+ Canvas Presets |
+| :---: | :---: |
+| [screenshots/doory-offline-screenshot-1.webp] | [screenshots/doory-offline-screenshot-2.webp] |
+
+| Clean Offline Editor | AI Tools & Multi-Format Export |
+| :---: | :---: |
+| [screenshots/doory-offline-screenshot-3.webp] | [screenshots/doory-offline-screenshot-4.webp] |
+
+## Online Doory vs. Doory Offline
+
+Doory Offline keeps the full client-side design canvas from [shaongitbd/doory](https://github.com/shaongitbd/doory), removes all server and account dependencies, and adds native desktop/mobile capabilities and local AI tools:
+
+| Capability | Online Doory (Upstream) | Doory Offline (This Fork) |
+| --- | --- | --- |
+| **Deployment** | Web app requiring Django + PostgreSQL + Redis backend | Standalone native app (macOS, Windows, Linux, Android, iOS) |
+| **Accounts & Cloud Sync** | Required for saved designs, brand kits, comments, and history | **100% local** in IndexedDB + `.doory` project backup & restore |
+| **AI Background Removal** | Optional server or user-configured model | **Bundled offline** (`u2netp.onnx`, 4.4 MB) ready out of the box |
+| **Image Upscaling** | Pure mathematical Lanczos-3 resampling | **Bundled Real-ESRGAN AI** (`realesr-general-x4v3.onnx`, 4.6 MB) |
+| **Color Picker & Eyedropper** | Chromium-only `window.EyeDropper` inside Custom sub-view | **Direct `#HEX` bar + cross-platform 11×11 loupe eyedropper** on every color popover |
+| **Dark & Light Theme** | Light-first web theme | **Native Dark / Light / System switcher** synced with Android system bars |
+| **Updates** | Web deployment | **Built-in GitHub Releases updater** with live progress & macOS auto-installer |
+| **Cloud Collaboration / Stock APIs** | Live co-editing, share links, stock photo/audio APIs | Intentionally removed to guarantee zero-network privacy |
+
+## Extra Features Added in Doory Offline
+
+- **Bundled Local AI Super-Resolution (`Real-ESRGAN General x4v3`)**: Runs `realesr-general-x4v3.onnx` (4.6 MB) locally via WebAssembly in overlapping `128 × 128` tiles with live per-tile progress, alpha-channel preservation, and 2× / 4× output — visibly sharpening blurry photos and removing JPEG compression artifacts offline.
+- **Bundled Local AI Background Removal (`U²-Net small`)**: Ships `u2netp.onnx` (4.4 MB, Apache-2.0) pre-bundled so one-click background removal works immediately with zero downloads or API keys.
+- **Direct `#HEX` Input & Cross-Platform Magnifier Eyedropper**: Every toolbar color popover (fill, text, border, background) includes an instant `#HEX` input field and a custom **11×11 zoomed pixel loupe eyedropper** that works on macOS, Windows, Linux, Android, iOS, Safari, Firefox, and Chrome.
+- **Built-In GitHub Updater & Auto-Installer**: Silently checks [GitHub Releases](https://github.com/abzgif/doory-offline/releases) on launch, streams the platform-matched installer with live progress, auto-replaces and relaunches the `.app` on macOS, launches the installer on Windows/Linux, and hands the direct APK link to Android.
+- **Native Dark / Light Mode**: Neutral zinc/black/white dark palette with automatic OS detection, manual toggle in the home screen and editor top bar, and live Android status/navigation bar syncing.
+- **Smooth Mobile Touch & Pinch-to-Zoom**: GPU-accelerated two-finger pinch-to-zoom on canvas (`translate3d` / `scale` preview committed on release), zero 300ms tap delay, and native Android `.doory` file export/import via Storage Access Framework.
+- **572 Bundled Vector Elements & 1,615+ Canvas Presets**: 12 CC0 SVG packs, 13 canvas preset categories, bundled variable fonts (`Inter`, `Plus Jakarta Sans`, `Nunito`, `Fraunces`, `Caveat`), system fonts, custom `.ttf`/`.otf`/`.woff`/`.woff2` uploads, and client-side PNG, JPG, SVG, PDF, MP4, WebM, and GIF exports.
 
 ## Download
 
@@ -20,10 +60,10 @@ All official builds are published exclusively on [GitHub Releases](https://githu
 
 | Platform | Package | Notes |
 | --- | --- | --- |
-| **macOS** (Apple Silicon & Intel) | Universal `.dmg` | Native `universal-apple-darwin` build |
+| **macOS** (Apple Silicon & Intel) | Universal `.dmg` | Native `universal-apple-darwin` build; in-app updates auto-install |
 | **Windows** (x64) | `-setup.exe` / `.msi` | Requires WebView2 (preinstalled on Windows 10/11) |
 | **Linux** (x64) | `.AppImage` / `.deb` | Portable AppImage or Debian/Ubuntu package |
-| **Android** (arm64) | `.apk` | Direct APK install; supports `.doory` export/import |
+| **Android** (arm64) | Signed `.apk` | Persistently signed for smooth in-place updates; full `.doory` export/import |
 | **iOS** (arm64) | Unsigned `.ipa` | Sideload via Xcode, AltStore, or SideStore |
 
 ## Build from Source
@@ -82,11 +122,11 @@ Contributions, bug reports, and platform fixes are welcome.
    npm run build
    ```
 4. **Open a Pull Request** describing what changed, why it helps, and which platforms you tested on (macOS, Windows, Linux, Android, or iOS).
-5. **Reporting bugs**: Please include your OS/device, app version, and clear reproduction steps in a [GitHub Issue](https://github.com/abzgif/doory-offline/issues).
+5. **Reporting bugs**: Include your OS/device, app version, and clear reproduction steps in a [GitHub Issue](https://github.com/abzgif/doory-offline/issues).
 
 ## More Projects
 
-Maintained by [Abuzar Gifary](https://github.com/abzgif) — explore more projects at [bytegif.com](https://bytegif.com).
+Maintained by [Abuzar Gifary](https://github.com/abzgif) — explore more free, privacy-first apps at [bytegif.com](https://bytegif.com).
 
 ## License & Attribution
 
