@@ -6,12 +6,12 @@
 
 **A 100% offline, open-source, cross-platform graphic design editor for macOS, Windows, Linux, Android, and iOS.**
 
-[[https://img.shields.io/badge/More%20Projects-bytegif.com-18181b?style=flat&logo=googlechrome&logoColor=white]](https://bytegif.com)
-[[https://img.shields.io/github/v/release/abzgif/doory-offline?label=Latest%20Release&color=22c55e]](https://github.com/abzgif/doory-offline/releases/latest)
-[[https://img.shields.io/badge/License-AAL-3b82f6]](LICENSE)
-[[https://img.shields.io/badge/Tauri-v2-24C8DB?logo=tauri&logoColor=white]](https://tauri.app)
-[[https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black]](https://react.dev)
-[[https://img.shields.io/badge/Platforms-macOS%20%7C%20Windows%20%7C%20Linux%20%7C%20Android%20%7C%20iOS-22c55e]](#download)
+<a href="https://bytegif.com"><img src="https://img.shields.io/badge/More%20Projects-bytegif.com-18181b?style=flat&logo=googlechrome&logoColor=white" alt="More Projects" /></a>
+<a href="https://github.com/abzgif/doory-offline/releases/latest"><img src="https://img.shields.io/github/v/release/abzgif/doory-offline?label=Latest%20Release&color=22c55e" alt="Latest Release" /></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/License-AAL-3b82f6" alt="License" /></a>
+<a href="https://tauri.app"><img src="https://img.shields.io/badge/Tauri-v2-24C8DB?logo=tauri&logoColor=white" alt="Tauri v2" /></a>
+<a href="https://react.dev"><img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black" alt="React 19" /></a>
+<a href="#download"><img src="https://img.shields.io/badge/Platforms-macOS%20%7C%20Windows%20%7C%20Linux%20%7C%20Android%20%7C%20iOS-22c55e" alt="Platforms" /></a>
 
 </div>
 
@@ -23,11 +23,11 @@ Distributed exclusively on GitHub: [https://github.com/abzgif/doory-offline](htt
 
 | Home Workspace | 1,615+ Canvas Presets |
 | :---: | :---: |
-| [screenshots/doory-offline-screenshot-1.webp] | [screenshots/doory-offline-screenshot-2.webp] |
+| <img src="screenshots/doory-offline-screenshot-1.webp" alt="Home Workspace" width="100%" /> | <img src="screenshots/doory-offline-screenshot-2.webp" alt="Create Design Presets" width="100%" /> |
 
 | Clean Offline Editor | AI Tools & Multi-Format Export |
 | :---: | :---: |
-| [screenshots/doory-offline-screenshot-3.webp] | [screenshots/doory-offline-screenshot-4.webp] |
+| <img src="screenshots/doory-offline-screenshot-3.webp" alt="Offline Design Editor" width="100%" /> | <img src="screenshots/doory-offline-screenshot-4.webp" alt="AI Tools and Export Menu" width="100%" /> |
 
 ## Online Doory vs. Doory Offline
 
