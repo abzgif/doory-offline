@@ -1,0 +1,144 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - fix/android-copy-image
+    paths:
+      - '.github/workflows/build-apk.yml'
+      - 'frontend/**'
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    name: Android (arm64 APK)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install Android SDK & NDK
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "ndk;27.2.12479018" "platforms;android-36" "build-tools;36.0.0"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: Install Rust Android target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: frontend/src-tauri -> target
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Initialize Android project & apply Doory Offline overrides
+        working-directory: frontend
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          npx tauri android init --ci
+          cp -R src-tauri/icons/android/* src-tauri/gen/android/app/src/main/res/
+          cp -R src-tauri/android-overrides/app/src/* src-tauri/gen/android/app/src/
+          cp src-tauri/android-overrides/app/proguard-rules.pro src-tauri/gen/android/app/proguard-rules.pro
+          HAS_RELEASE_KEYSTORE=0
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > src-tauri/gen/android/app/release.keystore
+            HAS_RELEASE_KEYSTORE=1
+          else
+            echo "::warning::ANDROID_KEYSTORE_BASE64 secret is not set; falling back to ephemeral debug keystore (in-place APK updates will fail)."
+          fi
+          HAS_RELEASE_KEYSTORE="$HAS_RELEASE_KEYSTORE" python3 - <<'PY'
+          from pathlib import Path
+          import os, re
+          p = Path("src-tauri/gen/android/app/build.gradle.kts")
+          s = p.read_text()
+          s = re.sub(r"compileSdk\s*=\s*\d+", "compileSdk = 36", s)
+          s = s.replace("    buildTypes {", signing_block, 1) if False else s
+          s = re.sub(r"targetSdk\s*=\s*\d+", "targetSdk = 36", s)
+          if os.environ.get("HAS_RELEASE_KEYSTORE") == "1":
+              signing_block = (
+                  '    signingConfigs {\n'
+                  '        create("release") {\n'
+                  '            storeFile = file("release.keystore")\n'
+                  '            storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")\n'
+                  '            keyAlias = System.getenv("ANDROID_KEY_ALIAS")\n'
+                  '            keyPassword = System.getenv("ANDROID_KEY_PASSWORD")\n'
+                  '        }\n'
+                  '    }\n'
+                  '    buildTypes {'
+              )
+              s = s.replace("    buildTypes {", signing_block, 1)
+              s = s.replace(
+                  'getByName("release") {',
+                  'getByName("release") {\n            signingConfig = signingConfigs.getByName("release")\n            isShrinkResources = true',
+                  1,
+              )
+          elif 'signingConfigs.getByName("debug")' not in s:
+              s = s.replace(
+                  'getByName("release") {',
+                  'getByName("release") {\n            signingConfig = signingConfigs.getByName("debug")\n            isShrinkResources = true',
+                  1,
+              )
+          p.write_text(s)
+          PY
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Configure Google Maven Central mirror (avoids 429 rate limits on CI)
+        run: |
+          mkdir -p "$HOME/.gradle/init.d"
+          cat <<'GRADLE' > "$HOME/.gradle/init.d/maven-mirror.gradle"
+          allprojects {
+            buildscript {
+              repositories {
+                maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2") }
+              }
+            }
+            repositories {
+              maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2") }
+            }
+          }
+          GRADLE
+
+      - name: Build release APK (arm64)
+        working-directory: frontend
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: npx tauri android build --apk --target aarch64 --ci || (sleep 15 && npx tauri android build --apk --target aarch64 --ci)
+
+      - name: Collect APK
+        run: |
+          APK=$(find frontend/src-tauri/gen/android/app/build/outputs/apk -name "*.apk" | head -n 1)
+          test -n "$APK"
+          mkdir -p dist-apk
+          cp "$APK" dist-apk/Doory-Offline-android-arm64.apk
+          ls -lh dist-apk/
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: doory-android-arm64-apk
+          path: dist-apk/Doory-Offline-android-arm64.apk
+          if-no-files-found: error
