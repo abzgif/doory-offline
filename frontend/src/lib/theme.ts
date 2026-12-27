@@ -5,7 +5,8 @@ export type EffectiveTheme = 'light' | 'dark'
 
 interface DooryAndroidBridge {
   setTheme?: (isDark: boolean) => void
-  saveFile?: (filename: string, mimeType: string, base64Data: string) => void
+  saveFile?: (filename: string, mimeType: string, base64Data: string, callbackId: string) => void
+  copyImage?: (base64Data: string, callbackId: string) => void
 }
 
 declare global {

@@ -1,4 +1,5 @@
 import type { DocPage, DoryDocument } from '@/types/document'
+import { copyPngWithAndroidBridge, downloadBlob } from '@/lib/download'
 import { pageSize } from '../docOps'
 import type { EditorEngine } from '../editor'
 import { canvasToBlob, renderPageToCanvas } from '../render'
@@ -75,27 +76,25 @@ export async function runExport(engine: EditorEngine, input: RunExportInput): Pr
   }
 }
 
-export function downloadFiles(files: readonly ExportFile[]): void {
-  files.forEach((file, i) => {
-    setTimeout(() => {
-      const url = URL.createObjectURL(file.blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = file.filename
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
-      setTimeout(() => URL.revokeObjectURL(url), 10_000)
-    }, i * 250)
-  })
+export async function downloadFiles(files: readonly ExportFile[]): Promise<void> {
+  for (const [index, file] of files.entries()) {
+    if (index > 0) await new Promise((resolve) => setTimeout(resolve, 250))
+    await downloadBlob(file.blob, file.filename)
+  }
 }
 
 /** Copies the current page to the clipboard as a PNG. */
 export async function copyPageAsPng(engine: EditorEngine): Promise<void> {
   const page = engine.getPage(engine.state.activePageId)
   if (!page) throw new ExportError('Nothing to copy.')
-  if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) throw new ExportError('Copying images is not supported in this browser.')
   const size = pageSize(engine.state.doc, page)
   const blobPromise = renderPageToCanvas(page, size, engine.loadContext, { multiplier: 1 }).then((c) => canvasToBlob(c, 'image/png'))
+  // Android WebView rejects image writes through the web Clipboard API
+  // ("Write permission denied"), so use the native bridge when present.
+  if (typeof window !== 'undefined' && typeof window.DooryAndroid?.copyImage === 'function') {
+    await copyPngWithAndroidBridge(await blobPromise)
+    return
+  }
+  if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) throw new ExportError('Copying images is not supported in this browser.')
   await navigator.clipboard.write([new ClipboardItem({ 'image/png': blobPromise })])
 }
