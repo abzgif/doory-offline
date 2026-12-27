@@ -138,11 +138,11 @@ function ShareMenu({ onPresent }: { onPresent: () => void }) {
       const notes: string[] = []
       try {
         const files = await runExport(editor, { formatId: choice.formatId, pages: { kind: 'all' }, options: choice.options, onNote: (note) => notes.push(note) })
-        downloadFiles(files)
+        await downloadFiles(files)
         saveLastExport(choice)
         editor.toast(notes[0] ?? t.dialog.downloadDone, notes.length > 0 ? 'info' : 'success')
       } catch (err) {
-        editor.toast(err instanceof Error && err.message ? err.message : t.dialog.downloadFailed, 'error')
+        if (!(err instanceof DOMException && err.name === 'AbortError')) editor.toast(err instanceof Error && err.message ? err.message : t.dialog.downloadFailed, 'error')
       } finally {
         setBusy(false)
       }

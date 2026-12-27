@@ -85,7 +85,7 @@ export function registerBuiltinCommands(): void {
         await e.persistence.saveNow()
         const project = await e.adapter.exportProject?.()
         if (!project) return
-        downloadBlob(project.blob, project.filename)
+        await downloadBlob(project.blob, project.filename)
         e.toast(t.projectBackup.exported, 'success')
       } catch (error) {
         e.toast(error instanceof Error ? error.message : t.projectBackup.exportFailed, 'error')
